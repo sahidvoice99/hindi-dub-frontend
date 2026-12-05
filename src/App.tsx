@@ -37,24 +37,31 @@ interface DialogueLine {
 const DEFAULT_API_URL = "https://hindi-dub-backend.onrender.com";
 
 const VOICES: VoiceOption[] = [
-  { id: "female-1", name: "Ananya", gender: "Female", style: "Warm & Natural" },
-  { id: "female-2", name: "Kavya", gender: "Female", style: "Energetic & Young" },
-  { id: "female-3", name: "Meera", gender: "Female", style: "Calm & Narrative" },
-  { id: "female-4", name: "Pooja", gender: "Female", style: "Expressive & Dramatic" },
-  { id: "female-5", name: "Riya", gender: "Female", style: "Soft & Friendly" },
-  { id: "female-6", name: "Neha", gender: "Female", style: "Clear & Broadcast" },
-  { id: "female-7", name: "Tara", gender: "Female", style: "Emotional & Deep" },
-  { id: "male-1", name: "Aarav", gender: "Male", style: "Deep & Heroic" },
-  { id: "male-2", name: "Rohan", gender: "Male", style: "Casual & Friendly" },
-  { id: "male-3", name: "Vikram", gender: "Male", style: "Authoritative & Bold" },
-  { id: "male-4", name: "Kabir", gender: "Male", style: "Calm & Storyteller" },
-  { id: "male-5", name: "Dev", gender: "Male", style: "Sharp & Energetic" },
+  { id: "female_1", name: "लड़की 1", gender: "Female", style: "Voice 1" },
+  { id: "female_2", name: "लड़की 2", gender: "Female", style: "Voice 2" },
+  { id: "female_3", name: "लड़की 3", gender: "Female", style: "Voice 3" },
+  { id: "female_4", name: "लड़की 4", gender: "Female", style: "Voice 4" },
+  { id: "female_5", name: "लड़की 5", gender: "Female", style: "Voice 5" },
+  { id: "female_6", name: "लड़की 6", gender: "Female", style: "Voice 6" },
+  { id: "female_7", name: "लड़की 7", gender: "Female", style: "Voice 7" },
+  { id: "female_8", name: "लड़की 8", gender: "Female", style: "Voice 8" },
+  { id: "female_9", name: "लड़की 9", gender: "Female", style: "Voice 9" },
+  { id: "male_1", name: "लड़का 1", gender: "Male", style: "Voice 1" },
+  { id: "male_2", name: "लड़का 2", gender: "Male", style: "Voice 2" },
+  { id: "male_3", name: "लड़का 3", gender: "Male", style: "Voice 3" },
+  { id: "male_4", name: "लड़का 4", gender: "Male", style: "Voice 4" },
+  { id: "male_5", name: "लड़का 5", gender: "Male", style: "Voice 5" },
+  { id: "male_6", name: "लड़का 6", gender: "Male", style: "Voice 6" },
+  { id: "male_7", name: "लड़का 7", gender: "Male", style: "Voice 7" },
+  { id: "male_8", name: "लड़का 8", gender: "Male", style: "Voice 8" },
+  { id: "male_9", name: "लड़का 9", gender: "Male", style: "Voice 9" },
+  { id: "male_10", name: "लड़का 10", gender: "Male", style: "Voice 10" },
 ];
 
-const SAMPLE_SCRIPT = `1. Aarav: आज की रात बहुत खास है, हमें हर हाल में मिशन पूरा करना होगा।
-2. Ananya: क्या तुम सच में तैयार हो? रास्ता बिल्कुल आसान नहीं है।
-3. Vikram: समय बहुत कम बचा है, फालतू बातों में वक्त मत गंवाओ।
-4. Kavya: चलो फिर शुरू करते हैं, देखते हैं आगे क्या होता है!`;
+const SAMPLE_SCRIPT = `1. लड़का 1: आज की रात बहुत खास है, हमें हर हाल में मिशन पूरा करना होगा।
+2. लड़की 1: क्या तुम सच में तैयार हो? रास्ता बिल्कुल आसान नहीं है।
+3. लड़का 2: समय बहुत कम बचा है, फालतू बातों में वक्त मत गंवाओ।
+4. लड़की 2: चलो फिर शुरू करते हैं, देखते हैं आगे क्या होता है!`;
 
 export default function App() {
   const [apiUrl, setApiUrl] = useState<string>(() => {
@@ -113,7 +120,7 @@ export default function App() {
     const detectedSpeakers = new Set<string>();
     const parsed: DialogueLine[] = rawLines.map((line, idx) => {
       const match = line.match(/^(?:\d+[\.\)]\s*)?([^:：]+)[:：]\s*(.+)$/);
-      let speaker = "Narrator";
+      let speaker = "लड़की 1";
       let text = line;
 
       if (match) {
@@ -125,7 +132,7 @@ export default function App() {
       const existingVoice =
         speakerVoices[speaker] ||
         VOICES[idx % VOICES.length]?.id ||
-        "male-1";
+        "female_1";
 
       return {
         id: `line-${idx}-${Date.now()}`,
@@ -167,18 +174,20 @@ export default function App() {
 
   const handleLineTextChange = (id: string, text: string) => {
     setLines((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, text, audioUrl: undefined, status: "idle" } : l))
+      prev.map((l) =>
+        l.id === id ? { ...l, text, audioUrl: undefined, status: "idle" } : l
+      )
     );
     setMergedAudioUrl(null);
   };
 
   const addNewLine = () => {
-    const defaultSpeaker = Object.keys(speakerVoices)[0] || "Aarav";
+    const defaultSpeaker = Object.keys(speakerVoices)[0] || "लड़की 1";
     const newLine: DialogueLine = {
       id: `line-${Date.now()}`,
       speaker: defaultSpeaker,
       text: "",
-      voiceId: speakerVoices[defaultSpeaker] || "male-1",
+      voiceId: speakerVoices[defaultSpeaker] || "female_1",
       status: "idle",
     };
     setLines((prev) => [...prev, newLine]);
@@ -307,9 +316,286 @@ export default function App() {
   };
 
   const uniqueSpeakers = Array.from(new Set(lines.map((l) => l.speaker)));
-
-  return (
+      return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-        <div className="flex items
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+            <Mic className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-base sm:text-lg font-bold text-white leading-tight">
+              AI Hindi Voice Dubbing Studio
+            </h1>
+            <p className="text-[11px] text-slate-400">
+              Multi-Voice Hindi Dubbing • Sonic-3.5
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => checkHealth(apiUrl)}
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700"
+          >
+            <Server className="w-3.5 h-3.5 text-amber-400" />
+            <span>
+              {backendStatus === "online"
+                ? "Online"
+                : backendStatus === "checking"
+                ? "..."
+                : "Offline"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSettings((s) => !s)}
+            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200"
+            aria-label="Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      {showSettings && (
+        <div className="bg-slate-900 border-b border-slate-800 px-4 py-3">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+            <label className="text-xs text-slate-300 font-medium">
+              Backend API URL:
+            </label>
+            <div className="flex gap-2 flex-1 max-w-xl">
+              <input
+                type="text"
+                value={apiUrl}
+                onChange={(e) => setApiUrl(e.target.value)}
+                className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100"
+              />
+              <button
+                type="button"
+                onClick={() => checkHealth(apiUrl)}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold"
+              >
+                Check
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-5xl w-full mx-auto p-4 space-y-5">
+        <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+              <FileText className="w-4 h-4 text-amber-400" />
+              <span>हिंदी स्क्रिप्ट (Script)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => parseScript(rawScript)}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-medium"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>स्क्रिप्ट से लाइन्स बनाएं</span>
+            </button>
+          </div>
+
+          <textarea
+            rows={5}
+            value={rawScript}
+            onChange={(e) => setRawScript(e.target.value)}
+            placeholder="लड़की 1: यहाँ संवाद लिखें..."
+            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={trimSilence}
+                onChange={(e) => setTrimSilence(e.target.checked)}
+                className="accent-amber-500 rounded"
+              />
+              <span>Auto Silence Trim (खाली हिस्सा हटाएं)</span>
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={addNewLine}
+                className="flex items-center gap-1 text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>नई लाइन</span>
+              </button>
+              <button
+                type="button"
+                disabled={isGeneratingAll || lines.length === 0}
+                onClick={generateAllLines}
+                className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isGeneratingAll ? "animate-spin" : ""}`}
+                />
+                <span>
+                  {isGeneratingAll ? "ऑडियो बन रहा है..." : "सभी ऑडियो बनाएं"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {uniqueSpeakers.length > 0 && (
+          <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+              <Users className="w-4 h-4 text-amber-400" />
+              <span>किरदार और आवाज़ (19 Voices: 9 लड़की, 10 लड़का)</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {uniqueSpeakers.map((spk) => (
+                <div
+                  key={spk}
+                  className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between gap-2"
+                >
+                  <span className="text-xs font-semibold text-amber-300 truncate">
+                    {spk}
+                  </span>
+                  <select
+                    value={speakerVoices[spk] || "female_1"}
+                    onChange={(e) =>
+                      handleSpeakerVoiceChange(spk, e.target.value)
+                    }
+                    className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"
+                  >
+                    {VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.gender === "Female" ? "लड़की" : "लड़का"})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="space-y-2.5">
+          {lines.map((line, index) => (
+            <div
+              key={line.id}
+              className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-400">
+                    #{index + 1}
+                  </span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300">
+                    {line.speaker}
+                  </span>
+                  <select
+                    value={line.voiceId}
+                    onChange={(e) =>
+                      handleLineVoiceChange(line.id, e.target.value)
+                    }
+                    className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"
+                  >
+                    {VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.gender === "Female" ? "लड़की" : "लड़का"})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {line.status === "done" && (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  )}
+                  {line.status === "error" && (
+                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                  )}
+                  <button
+                    type="button"
+                    disabled={line.status === "generating"}
+                    onClick={() => generateSingleLine(line.id)}
+                    className="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
+                  >
+                    {line.status === "generating" ? "..." : "Generate"}
+                  </button>
+                  {line.audioUrl && (
+                    <button
+                      type="button"
+                      onClick={() => togglePlayLine(line)}
+                      className="p-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40"
+                      aria-label="Play line"
+                    >
+                      {playingId === line.id ? (
+                        <Square className="w-3.5 h-3.5" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => deleteLine(line.id)}
+                    className="p-1.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
+                    aria-label="Delete line"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={line.text}
+                onChange={(e) => handleLineTextChange(line.id, e.target.value)}
+                placeholder="संवाद लिखें..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100"
+              />
+
+              {line.errorMsg && (
+                <p className="text-xs text-rose-400">{line.errorMsg}</p>
+              )}
+            </div>
+          ))}
+        </section>
+
+        <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+              <Volume2 className="w-4 h-4 text-amber-400" />
+              <span>पूरा ऑडियो जोड़ें (Merge Audio)</span>
+            </div>
+            <button
+              type="button"
+              disabled={isMerging || !lines.some((l) => l.audioUrl)}
+              onClick={mergeAllAudio}
+              className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 text-xs font-bold"
+            >
+              {isMerging ? "जुड़ रहा है..." : "Merge All Audio"}
+            </button>
+          </div>
+
+          {mergedAudioUrl && (
+            <div className="pt-2 space-y-2.5">
+              <audio controls src={mergedAudioUrl} className="w-full" />
+              <a
+                href={mergedAudioUrl}
+                download="hindi-dubbed-audio.wav"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Final Audio</span>
+              </a>
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
