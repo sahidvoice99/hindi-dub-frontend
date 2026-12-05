@@ -1,21 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  Mic,
-  Play,
-  Square,
-  Download,
-  RefreshCw,
-  Settings,
-  Users,
-  FileText,
-  Volume2,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  Trash2,
-  Plus,
-  Server,
-} from "lucide-react";
 
 interface VoiceOption {
   id: string;
@@ -65,11 +48,7 @@ const SAMPLE_SCRIPT = `1. लड़का 1: आज की रात बहु�
 
 export default function App() {
   const [apiUrl, setApiUrl] = useState<string>(() => {
-    return (
-      import.meta.env.VITE_API_URL ||
-      localStorage.getItem("hindi_dub_api_url") ||
-      DEFAULT_API_URL
-    );
+    return localStorage.getItem("hindi_dub_api_url") || DEFAULT_API_URL;
   });
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [backendStatus, setBackendStatus] = useState<
@@ -316,12 +295,12 @@ export default function App() {
   };
 
   const uniqueSpeakers = Array.from(new Set(lines.map((l) => l.speaker)));
-      return (
+                                                  return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
-            <Mic className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-sm">
+            🎙️
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-bold text-white leading-tight">
@@ -339,7 +318,7 @@ export default function App() {
             onClick={() => checkHealth(apiUrl)}
             className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700"
           >
-            <Server className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-amber-400">●</span>
             <span>
               {backendStatus === "online"
                 ? "Online"
@@ -351,10 +330,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setShowSettings((s) => !s)}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200"
             aria-label="Settings"
           >
-            <Settings className="w-4 h-4" />
+            ⚙️
           </button>
         </div>
       </header>
@@ -388,7 +367,7 @@ export default function App() {
         <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <FileText className="w-4 h-4 text-amber-400" />
+              <span>📝</span>
               <span>हिंदी स्क्रिप्ट (Script)</span>
             </div>
             <button
@@ -396,7 +375,7 @@ export default function App() {
               onClick={() => parseScript(rawScript)}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-medium"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <span>✨</span>
               <span>स्क्रिप्ट से लाइन्स बनाएं</span>
             </button>
           </div>
@@ -426,7 +405,7 @@ export default function App() {
                 onClick={addNewLine}
                 className="flex items-center gap-1 text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <span>+</span>
                 <span>नई लाइन</span>
               </button>
               <button
@@ -435,11 +414,8 @@ export default function App() {
                 onClick={generateAllLines}
                 className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold"
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isGeneratingAll ? "animate-spin" : ""}`}
-                />
                 <span>
-                  {isGeneratingAll ? "ऑडियो बन रहा है..." : "सभी ऑडियो बनाएं"}
+                  {isGeneratingAll ? "⏳ ऑडियो बन रहा है..." : "सभी ऑडियो बनाएं"}
                 </span>
               </button>
             </div>
@@ -449,7 +425,7 @@ export default function App() {
         {uniqueSpeakers.length > 0 && (
           <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <Users className="w-4 h-4 text-amber-400" />
+              <span>👥</span>
               <span>किरदार और आवाज़ (19 Voices: 9 लड़की, 10 लड़का)</span>
             </div>
 
@@ -512,10 +488,10 @@ export default function App() {
 
                 <div className="flex items-center gap-1.5">
                   {line.status === "done" && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span className="text-xs text-emerald-400">✓</span>
                   )}
                   {line.status === "error" && (
-                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                    <span className="text-xs text-rose-400">!</span>
                   )}
                   <button
                     type="button"
@@ -529,23 +505,19 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => togglePlayLine(line)}
-                      className="p-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40"
+                      className="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs"
                       aria-label="Play line"
                     >
-                      {playingId === line.id ? (
-                        <Square className="w-3.5 h-3.5" />
-                      ) : (
-                        <Play className="w-3.5 h-3.5" />
-                      )}
+                      {playingId === line.id ? "⏹" : "▶"}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => deleteLine(line.id)}
-                    className="p-1.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
+                    className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs"
                     aria-label="Delete line"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    🗑
                   </button>
                 </div>
               </div>
@@ -568,7 +540,7 @@ export default function App() {
         <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <Volume2 className="w-4 h-4 text-amber-400" />
+              <span>🔊</span>
               <span>पूरा ऑडियो जोड़ें (Merge Audio)</span>
             </div>
             <button
@@ -589,7 +561,7 @@ export default function App() {
                 download="hindi-dubbed-audio.wav"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
               >
-                <Download className="w-4 h-4" />
+                <span>⬇</span>
                 <span>Download Final Audio</span>
               </a>
             </div>
