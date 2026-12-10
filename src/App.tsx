@@ -1,332 +1,492 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
-interface VoiceSlot {
+interface VoiceOption {
   id: string;
-  label: string;
-  gender: "female" | "male";
+  name: string;
+  gender: "Female" | "Male";
+  style: string;
+}
+
+interface DialogueLine {
+  id: string;
+  speaker: string;
+  text: string;
+  voiceId: string;
 }
 
 const DEFAULT_API_URL = "https://hindi-dub-backend.onrender.com";
 
-const VOICE_SLOTS: VoiceSlot[] = [
-  { id: "female_1", label: "लड़की 1", gender: "female" },
-  { id: "female_2", label: "लड़की 2", gender: "female" },
-  { id: "female_3", label: "लड़की 3", gender: "female" },
-  { id: "female_4", label: "लड़की 4", gender: "female" },
-  { id: "female_5", label: "लड़की 5", gender: "female" },
-  { id: "female_6", label: "लड़की 6", gender: "female" },
-  { id: "female_7", label: "लड़की 7", gender: "female" },
-  { id: "female_8", label: "लड़की 8", gender: "female" },
-  { id: "female_9", label: "लड़की 9", gender: "female" },
-  { id: "male_1", label: "लड़का 1", gender: "male" },
-  { id: "male_2", label: "लड़का 2", gender: "male" },
-  { id: "male_3", label: "लड़का 3", gender: "male" },
-  { id: "male_4", label: "लड़का 4", gender: "male" },
-  { id: "male_5", label: "लड़का 5", gender: "male" },
-  { id: "male_6", label: "लड़का 6", gender: "male" },
-  { id: "male_7", label: "लड़का 7", gender: "male" },
-  { id: "male_8", label: "लड़का 8", gender: "male" },
-  { id: "male_9", label: "लड़का 9", gender: "male" },
-  { id: "male_10", label: "लड़का 10", gender: "male" },
+const VOICES: VoiceOption[] = [
+  { id: "female_1", name: "लड़की 1", gender: "Female", style: "Voice 1" },
+  { id: "female_2", name: "लड़की 2", gender: "Female", style: "Voice 2" },
+  { id: "female_3", name: "लड़की 3", gender: "Female", style: "Voice 3" },
+  { id: "female_4", name: "लड़की 4", gender: "Female", style: "Voice 4" },
+  { id: "female_5", name: "लड़की 5", gender: "Female", style: "Voice 5" },
+  { id: "female_6", name: "लड़की 6", gender: "Female", style: "Voice 6" },
+  { id: "female_7", name: "लड़की 7", gender: "Female", style: "Voice 7" },
+  { id: "female_8", name: "लड़की 8", gender: "Female", style: "Voice 8" },
+  { id: "female_9", name: "लड़की 9", gender: "Female", style: "Voice 9" },
+  { id: "male_1", name: "लड़का 1", gender: "Male", style: "Voice 1" },
+  { id: "male_2", name: "लड़का 2", gender: "Male", style: "Voice 2" },
+  { id: "male_3", name: "लड़का 3", gender: "Male", style: "Voice 3" },
+  { id: "male_4", name: "लड़का 4", gender: "Male", style: "Voice 4" },
+  { id: "male_5", name: "लड़का 5", gender: "Male", style: "Voice 5" },
+  { id: "male_6", name: "लड़का 6", gender: "Male", style: "Voice 6" },
+  { id: "male_7", name: "लड़का 7", gender: "Male", style: "Voice 7" },
+  { id: "male_8", name: "लड़का 8", gender: "Male", style: "Voice 8" },
+  { id: "male_9", name: "लड़का 9", gender: "Male", style: "Voice 9" },
+  { id: "male_10", name: "लड़का 10", gender: "Male", style: "Voice 10" },
 ];
+
+const SAMPLE_SCRIPT = `लड़का 1: आज की रात बहुत खास है, हमें हर हाल में मिशन पूरा करना होगा।
+लड़की 1: क्या तुम सच में तैयार हो? रास्ता बिल्कुल आसान नहीं है।
+लड़का 2: समय बहुत कम बचा है, फालतू बातों में वक्त मत गंवाओ।
+लड़की 2: चलो फिर शुरू करते हैं, देखते हैं आगे क्या होता है!`;
 
 export default function App() {
   const [apiUrl, setApiUrl] = useState<string>(() => {
     return localStorage.getItem("hindi_dub_api_url") || DEFAULT_API_URL;
   });
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
+  const [showSettings, setShowSettings] = useState<boolean>(false);
+  const [backendStatus, setBackendStatus] = useState<
+    "checking" | "online" | "offline"
+  >("checking");
+  const [configuredKeys, setConfiguredKeys] = useState<number | null>(null);
 
-  const [script, setScript] = useState(
-    "[लड़की 1]: तुमने मुझसे यह बात पहले क्यों नहीं बताई?\n[लड़का 1]: क्योंकि मैं सही वक़्त का इंतज़ार कर रहा था।"
-  );
-  const [trimSilence, setTrimSilence] = useState(true);
-  const [characterMap, setCharacterMap] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
-  const [statusText, setStatusText] = useState<string>("");
+  const [rawScript, setRawScript] = useState<string>(SAMPLE_SCRIPT);
+  const [lines, setLines] = useState<DialogueLine[]>([]);
+  const [speakerVoices, setSpeakerVoices] = useState<Record<string, string>>({});
+  const [trimSilence, setTrimSilence] = useState<boolean>(true);
+  const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     localStorage.setItem("hindi_dub_api_url", apiUrl);
-    const cleanUrl = apiUrl.replace(/\/+$/, "");
-    fetch(`${cleanUrl}/health`)
-      .then((r) => setBackendOnline(r.ok))
-      .catch(() => setBackendOnline(false));
+    checkHealth(apiUrl);
   }, [apiUrl]);
 
-  const detectedCharacters = useMemo(() => {
-    const matches = script.match(/\[([^\]]+)\]/g) || [];
-    return Array.from(
-      new Set(matches.map((m) => m.replace(/[\[\]]/g, "").trim()))
-    );
-  }, [script]);
+  useEffect(() => {
+    parseScript(rawScript);
+  }, []);
 
-  const resolveVoiceId = (charName: string, index: number): string => {
-    const mapped = characterMap[charName];
-    if (mapped) return mapped;
-
-    const exactSlot = VOICE_SLOTS.find((s) => s.label === charName);
-    if (exactSlot) return exactSlot.id;
-
-    return VOICE_SLOTS[index % VOICE_SLOTS.length].id;
+  const checkHealth = async (baseUrl: string) => {
+    setBackendStatus("checking");
+    try {
+      const cleanUrl = baseUrl.replace(/\/+$/, "");
+      const res = await fetch(`${cleanUrl}/`, { method: "GET" });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data.configuredKeys === "number") {
+          setConfiguredKeys(data.configuredKeys);
+        }
+        setBackendStatus("online");
+      } else {
+        setBackendStatus("offline");
+      }
+    } catch {
+      setBackendStatus("offline");
+    }
   };
 
-  const handleGenerate = async () => {
-    setLoading(true);
-    setError(null);
+  const cleanSpeakerName = (raw: string): string => {
+    return raw.replace(/^[\[\(【\s]+|[\]】\)\s]+$/g, "").trim();
+  };
+
+  const parseScript = (scriptText: string) => {
+    const rawLines = scriptText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+
+    const detectedSpeakers = new Set<string>();
+    const parsed: DialogueLine[] = rawLines.map((line, idx) => {
+      const match = line.match(/^(?:\d+[\.\)]\s*)?([^:：]+)[:：]\s*(.+)$/);
+      let speaker = "लड़की 1";
+      let text = line;
+
+      if (match) {
+        speaker = cleanSpeakerName(match[1]) || "लड़की 1";
+        text = match[2].trim();
+      }
+      detectedSpeakers.add(speaker);
+
+      const matchedVoice = VOICES.find(
+        (v) => v.name.toLowerCase() === speaker.toLowerCase()
+      );
+      const defaultVoice =
+        matchedVoice?.id ||
+        speakerVoices[speaker] ||
+        VOICES[idx % VOICES.length]?.id ||
+        "female_1";
+
+      return {
+        id: `line-${idx}-${Date.now()}`,
+        speaker,
+        text,
+        voiceId: defaultVoice,
+      };
+    });
+
+    setSpeakerVoices((prev) => {
+      const updated = { ...prev };
+      let i = Object.keys(updated).length;
+      detectedSpeakers.forEach((spk) => {
+        if (!updated[spk]) {
+          const direct = VOICES.find(
+            (v) => v.name.toLowerCase() === spk.toLowerCase()
+          );
+          updated[spk] = direct?.id || VOICES[i % VOICES.length].id;
+          i++;
+        }
+      });
+      return updated;
+    });
+
+    setLines(parsed);
     setAudioUrl(null);
-    setStatusText("स्क्रिप्ट पढ़ी जा रही है...");
+    setErrorMsg(null);
+  };
+
+  const buildFormattedScript = (): string => {
+    return lines
+      .filter((l) => l.text.trim().length > 0)
+      .map((l) => {
+        const selectedVoice = VOICES.find((v) => v.id === l.voiceId);
+        const voiceLabel = selectedVoice ? selectedVoice.name : l.speaker;
+        return `${voiceLabel}: ${l.text.trim()}`;
+      })
+      .join("\n");
+  };
+
+  const handleSpeakerVoiceChange = (speaker: string, voiceId: string) => {
+    setSpeakerVoices((prev) => ({ ...prev, [speaker]: voiceId }));
+    setLines((prev) =>
+      prev.map((l) => (l.speaker === speaker ? { ...l, voiceId } : l))
+    );
+  };
+
+  const handleLineVoiceChange = (id: string, voiceId: string) => {
+    setLines((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, voiceId } : l))
+    );
+  };
+
+  const handleLineTextChange = (id: string, text: string) => {
+    setLines((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, text } : l))
+    );
+    setAudioUrl(null);
+  };
+
+  const addNewLine = () => {
+    const defaultSpeaker = Object.keys(speakerVoices)[0] || "लड़की 1";
+    const newLine: DialogueLine = {
+      id: `line-${Date.now()}`,
+      speaker: defaultSpeaker,
+      text: "",
+      voiceId: speakerVoices[defaultSpeaker] || "female_1",
+    };
+    setLines((prev) => [...prev, newLine]);
+  };
+
+  const deleteLine = (id: string) => {
+    setLines((prev) => prev.filter((l) => l.id !== id));
+    setAudioUrl(null);
+  };
+
+  const generateDubAudio = async () => {
+    const finalScript = buildFormattedScript();
+    if (!finalScript.trim()) {
+      setErrorMsg("कृपया कम से कम एक संवाद लिखें।");
+      return;
+    }
+
+    setIsGenerating(true);
+    setErrorMsg(null);
+    setAudioUrl(null);
 
     try {
       const cleanUrl = apiUrl.replace(/\/+$/, "");
-      const parsedLines = script
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map((line, idx) => {
-          const bracketMatch = line.match(/^\[([^\]]+)\]\s*[:：]?\s*(.+)$/);
-          if (bracketMatch) {
-            const spk = bracketMatch[1].trim();
-            return {
-              speaker: spk,
-              text: bracketMatch[2].trim(),
-              voiceId: resolveVoiceId(spk, idx),
-            };
-          }
-          const colonMatch = line.match(/^(?:\d+[\.\)]\s*)?([^:：]+)[:：]\s*(.+)$/);
-          if (colonMatch) {
-            const spk = colonMatch[1].trim();
-            return {
-              speaker: spk,
-              text: colonMatch[2].trim(),
-              voiceId: resolveVoiceId(spk, idx),
-            };
-          }
-          const defaultSpk = "लड़की 1";
-          return {
-            speaker: defaultSpk,
-            text: line,
-            voiceId: resolveVoiceId(defaultSpk, idx),
-          };
-        })
-        .filter((item) => item.text.length > 0);
+      const res = await fetch(`${cleanUrl}/api/dub`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          script: finalScript,
+          trimSilence,
+        }),
+      });
 
-      if (parsedLines.length === 0) {
-        throw new Error("कृपया स्क्रिप्ट में संवाद लिखें।");
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || `HTTP ${res.status}`);
       }
 
-      const clips: Blob[] = [];
-      for (let i = 0; i < parsedLines.length; i++) {
-        const item = parsedLines[i];
-        setStatusText(
-          `ऑडियो बन रहा है (${i + 1}/${parsedLines.length}): ${item.speaker}`
-        );
-        const res = await fetch(`${cleanUrl}/api/tts`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: item.text,
-            voiceId: item.voiceId,
-            trimSilence,
-          }),
-        });
-        if (!res.ok) {
-          throw new Error((await res.text()) || `HTTP ${res.status}`);
-        }
-        clips.push(await res.blob());
-      }
-
-      if (clips.length === 1) {
-        setAudioUrl(URL.createObjectURL(clips[0]));
-      } else {
-        setStatusText("सभी ऑडियो क्लिप्स जोड़े जा रहे हैं...");
-        const formData = new FormData();
-        clips.forEach((blob, idx) => {
-          formData.append("files", blob, `clip_${idx}.wav`);
-        });
-        const mergeRes = await fetch(`${cleanUrl}/api/merge`, {
-          method: "POST",
-          body: formData,
-        });
-        if (!mergeRes.ok) {
-          throw new Error((await mergeRes.text()) || "Merge failed");
-        }
-        setAudioUrl(URL.createObjectURL(await mergeRes.blob()));
-      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      setAudioUrl(url);
+      setBackendStatus("online");
     } catch (err: any) {
-      setError(err?.message || "ऑडियो जनरेट करने में एरर आया");
+      setErrorMsg(err?.message || "ऑडियो बनाने में समस्या आई।");
     } finally {
-      setLoading(false);
-      setStatusText("");
+      setIsGenerating(false);
     }
   };
-    return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 p-4 md:p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+
+  const uniqueSpeakers = Array.from(new Set(lines.map((l) => l.speaker)));
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-sm">
+            🎙️
+          </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-amber-400">
+            <h1 className="text-base sm:text-lg font-bold text-white leading-tight">
               AI Hindi Voice Dubbing Studio
             </h1>
-            <p className="text-xs text-neutral-400 mt-1">
-              Multi-Voice Hindi Dubbing & Auto-Trim Studio
+            <p className="text-[11px] text-slate-400">
+              Multi-Voice Hindi Dubbing • Sonic-3.5
+              {configuredKeys !== null ? ` • Keys: ${configuredKeys}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`px-3 py-1 text-xs rounded-full border ${
-                backendOnline === true
-                  ? "bg-emerald-950/60 border-emerald-700/50 text-emerald-300"
-                  : backendOnline === false
-                  ? "bg-red-950/60 border-red-700/50 text-red-300"
-                  : "bg-neutral-900 border-neutral-700 text-neutral-300"
-              }`}
-            >
-              {backendOnline === true
-                ? "Sonic-3.5 Online"
-                : backendOnline === false
-                ? "Backend Offline"
-                : "Sonic-3.5 Active"}
-            </span>
-          </div>
-        </header>
-
-        <section className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-4 space-y-2">
-          <label className="block text-xs font-medium text-neutral-400">
-            Backend API URL
-          </label>
-          <input
-            type="text"
-            value={apiUrl}
-            onChange={(e) => setApiUrl(e.target.value)}
-            className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-200 focus:outline-none focus:border-amber-500"
-          />
-        </section>
-
-        <section className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-neutral-200">
-              Voice Rack (क्लिक करके स्क्रिप्ट में टैग जोड़ें)
-            </h2>
-            <span className="text-[11px] text-neutral-400">
-              9 Female • 10 Male Slots
-            </span>
-          </div>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-            {VOICE_SLOTS.map((slot) => (
-              <button
-                key={slot.id}
-                type="button"
-                onClick={() =>
-                  setScript((prev) => `${prev}\n[${slot.label}]: `)
-                }
-                className={`px-3 py-2 rounded-xl text-xs font-medium border text-left transition ${
-                  slot.gender === "female"
-                    ? "bg-pink-950/30 border-pink-800/50 text-pink-200 hover:bg-pink-900/40"
-                    : "bg-sky-950/30 border-sky-800/50 text-sky-200 hover:bg-sky-900/40"
-                }`}
-              >
-                [{slot.label}]
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <section className="lg:col-span-2 bg-neutral-900/80 border border-neutral-800 rounded-2xl p-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold text-neutral-200">
-                स्क्रिप्ट एडिटर ([किरदार]: संवाद)
-              </label>
-              <label className="flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={trimSilence}
-                  onChange={(e) => setTrimSilence(e.target.checked)}
-                  className="accent-amber-500 rounded"
-                />
-                Auto Silence Trim
-              </label>
-            </div>
-
-            <textarea
-              rows={11}
-              value={script}
-              onChange={(e) => setScript(e.target.value)}
-              placeholder="[लड़की 1]: यहाँ अपना संवाद लिखें..."
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3.5 text-sm leading-relaxed text-neutral-100 focus:outline-none focus:border-amber-500"
-            />
-
-            <button
-              type="button"
-              disabled={loading || !script.trim()}
-              onClick={handleGenerate}
-              className="w-full py-3.5 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-neutral-950 transition shadow-lg shadow-amber-500/10"
-            >
-              {loading
-                ? statusText || "डबिंग ऑडियो बन रहा है..."
-                : "Generate Final Dubbed Audio"}
-            </button>
-          </section>
-
-          <aside className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-4 space-y-4">
-            <h2 className="text-sm font-semibold text-neutral-200 border-b border-neutral-800 pb-2">
-              कैरेक्टर वॉइस मैपिंग
-            </h2>
-            {detectedCharacters.length === 0 ? (
-              <p className="text-xs text-neutral-500">
-                स्क्रिप्ट में [लड़का 1] या [लड़की 1] लिखते ही यहाँ किरदार दिखेंगे।
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {detectedCharacters.map((charName) => (
-                  <div key={charName} className="space-y-1">
-                    <span className="text-xs font-medium text-amber-300">
-                      [{charName}]
-                    </span>
-                    <select
-                      value={characterMap[charName] || ""}
-                      onChange={(e) =>
-                        setCharacterMap((prev) => ({
-                          ...prev,
-                          [charName]: e.target.value,
-                        }))
-                      }
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-2.5 py-2 text-xs text-neutral-200"
-                    >
-                      <option value="">Auto Match (डिफ़ॉल्ट आवाज़)</option>
-                      {VOICE_SLOTS.map((slot) => (
-                        <option key={slot.id} value={slot.id}>
-                          {slot.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
-              </div>
-            )}
-          </aside>
         </div>
 
-        {error && (
-          <div className="p-4 rounded-xl bg-red-950/50 border border-red-800 text-red-300 text-xs">
-            {error}
-          </div>
-        )}
-
-        {audioUrl && (
-          <section className="bg-neutral-900/90 border border-emerald-800/60 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <audio controls src={audioUrl} className="w-full sm:flex-1" />
-            <a
-              href={audioUrl}
-              download="hindi-dubbed-audio.wav"
-              className="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-neutral-950 transition"
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => checkHealth(apiUrl)}
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700"
+          >
+            <span
+              className={
+                backendStatus === "online" ? "text-emerald-400" : "text-amber-400"
+              }
             >
-              Download WAV Audio
-            </a>
+              ●
+            </span>
+            <span>
+              {backendStatus === "online"
+                ? "Online"
+                : backendStatus === "checking"
+                ? "..."
+                : "Offline"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSettings((s) => !s)}
+            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200"
+            aria-label="Settings"
+          >
+            ⚙️
+          </button>
+        </div>
+      </header>
+
+      {showSettings && (
+        <div className="bg-slate-900 border-b border-slate-800 px-4 py-3">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+            <label className="text-xs text-slate-300 font-medium">
+              Backend API URL:
+            </label>
+            <div className="flex gap-2 flex-1 max-w-xl">
+              <input
+                type="text"
+                value={apiUrl}
+                onChange={(e) => setApiUrl(e.target.value)}
+                className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100"
+              />
+              <button
+                type="button"
+                onClick={() => checkHealth(apiUrl)}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold"
+              >
+                Check
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-5xl w-full mx-auto p-4 space-y-5">
+        <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+              <span>📝</span>
+              <span>हिंदी स्क्रिप्ट (Script)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => parseScript(rawScript)}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-medium"
+            >
+              <span>✨</span>
+              <span>स्क्रिप्ट से लाइन्स बनाएं</span>
+            </button>
+          </div>
+
+          <textarea
+            rows={5}
+            value={rawScript}
+            onChange={(e) => setRawScript(e.target.value)}
+            placeholder="लड़की 1: यहाँ संवाद लिखें..."
+            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={trimSilence}
+                onChange={(e) => setTrimSilence(e.target.checked)}
+                className="accent-amber-500 rounded"
+              />
+              <span>Auto Silence Trim (खाली हिस्सा हटाएं)</span>
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={addNewLine}
+                className="flex items-center gap-1 text-xs px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+              >
+                <span>+</span>
+                <span>नई लाइन</span>
+              </button>
+              <button
+                type="button"
+                disabled={isGenerating || lines.length === 0}
+                onClick={generateDubAudio}
+                className="flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold"
+              >
+                <span>
+                  {isGenerating ? "⏳ ऑडियो बन रहा है..." : "डबिंग ऑडियो बनाएं"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {uniqueSpeakers.length > 0 && (
+          <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+              <span>👥</span>
+              <span>किरदार और आवाज़ (19 Voices: 9 लड़की, 10 लड़का)</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {uniqueSpeakers.map((spk) => (
+                <div
+                  key={spk}
+                  className="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between gap-2"
+                >
+                  <span className="text-xs font-semibold text-amber-300 truncate">
+                    {spk}
+                  </span>
+                  <select
+                    value={speakerVoices[spk] || "female_1"}
+                    onChange={(e) =>
+                      handleSpeakerVoiceChange(spk, e.target.value)
+                    }
+                    className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"
+                  >
+                    {VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.gender === "Female" ? "लड़की" : "लड़का"})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
           </section>
         )}
-      </div>
+
+        <section className="space-y-2.5">
+          {lines.map((line, index) => (
+            <div
+              key={line.id}
+              className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-400">
+                    #{index + 1}
+                  </span>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300">
+                    {line.speaker}
+                  </span>
+                  <select
+                    value={line.voiceId}
+                    onChange={(e) =>
+                      handleLineVoiceChange(line.id, e.target.value)
+                    }
+                    className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"
+                  >
+                    {VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.gender === "Female" ? "लड़की" : "लड़का"})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => deleteLine(line.id)}
+                  className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs"
+                  aria-label="Delete line"
+                >
+                  🗑
+                </button>
+              </div>
+
+              <input
+                type="text"
+                value={line.text}
+                onChange={(e) => handleLineTextChange(line.id, e.target.value)}
+                placeholder="संवाद लिखें..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100"
+              />
+            </div>
+          ))}
+        </section>
+
+        <section className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+            <span>🔊</span>
+            <span>तैयार डबिंग ऑडियो (Final Audio)</span>
+          </div>
+
+          {errorMsg && (
+            <p className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800/60 rounded-lg p-2.5">
+              {errorMsg}
+            </p>
+          )}
+
+          {audioUrl && (
+            <div className="pt-1 space-y-2.5">
+              <audio
+                ref={audioRef}
+                controls
+                src={audioUrl}
+                className="w-full"
+              />
+              <a
+                href={audioUrl}
+                download="hindi-dubbed.wav"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
+              >
+                <span>⬇</span>
+                <span>Download Final Audio</span>
+              </a>
+            </div>
+          )}
+        </section>
+      </main>
     </div>
   );
 }
